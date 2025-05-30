@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中国各省GDP动态地图 (2014-2023)</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
+    <link rel="stylesheet" href="gdp-map-style.css">
+</head>
+<body>
+    <!-- 添加模块加载提示 -->
+    <div id="loading" style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);color:white;display:flex;justify-content:center;align-items:center;z-index:9999;">
+        正在加载数据，请稍候...
+    </div>
+    <div class="container">
+        <header>
+            <h1>中国各省GDP动态地图 (2014-2023)</h1>
+            <p class="subtitle">通过地图颜色深浅展示各省份GDP发展水平，时间轴动画呈现十年经济变迁</p>
+        </header>
+        
+        <div class="chart-container">
+            <div id="map"></div>
+            
+            <div class="controls">
+                <button id="playBtn" class="play-btn">
+                    <span>播放动画</span>
+                </button>
+                <div class="year-display" id="yearDisplay">2023年</div>
+            </div>
+            
+            <div class="stats">
+                <div class="stat-box">
+                    <div class="stat-title">GDP最高省份</div>
+                    <div class="stat-value" id="maxProvince">广东省</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-title">最高GDP (万亿元)</div>
+                    <div class="stat-value" id="maxGDP">13.57</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-title">GDP最低省份</div>
+                    <div class="stat-value" id="minProvince">西藏自治区</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-title">全国GDP (万亿元)</div>
+                    <div class="stat-value" id="totalGDP">126.06</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="info-panel">
+            <h2>数据概览</h2>
+            <div class="info-content">
+                <div class="info-text">
+                    <p>本可视化基于真实GDP数据，展示2014-2023年中国各省份经济发展变化。</p>
+                    <p><strong>十年发展特点：</strong></p>
+                    <ul>
+                        <li>东部沿海省份持续领先</li>
+                        <li>中西部地区快速发展</li>
+                        <li>区域协调发展成效显著</li>
+                        <li>经济总量稳步增长</li>
+                    </ul>
+                </div>
+                <div class="legend">
+                    <h3>GDP图例 (万亿元)</h3>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #c5cae9;"></div>
+                        <div>0 - 1</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #9fa8da;"></div>
+                        <div>1 - 2</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #5c6bc0;"></div>
+                        <div>2 - 5</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #3949ab;"></div>
+                        <div>5 - 10</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #1a237e;"></div>
+                        <div>10+</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>数据可视化 | 基于真实GDP数据 | © 2024</p>
+        </footer>
+    </div>
+
+    <script>
+        // 真实的中国各省GDP数据 (2014-2023年，单位：万亿元)
+        const realGdpData = {
+            2014: {
+                '广东省': 6.78, '江苏省': 6.51, '山东省': 5.94, '浙江省': 4.02, '河南省': 3.49,
+                '四川省': 2.85, '湖北省': 2.73, '河北省': 2.94, '湖南省': 2.73, '福建省': 2.41,
+                '上海市': 2.36, '北京市': 2.13, '安徽省': 2.05, '内蒙古自治区': 1.77, '陕西省': 1.77,
+                '广西壮族自治区': 1.58, '江西省': 1.55, '天津市': 1.57, '重庆市': 1.43, '辽宁省': 2.86,
+                '云南省': 1.28, '山西省': 1.28, '黑龙江省': 1.50, '吉林省': 1.38, '贵州省': 0.92,
+                '新疆维吾尔自治区': 0.92, '甘肃省': 0.68, '海南省': 0.35, '宁夏回族自治区': 0.27,
+                '青海省': 0.23, '西藏自治区': 0.09
+            },
+            2015: {
+                '广东省': 7.28, '江苏省': 7.01, '山东省': 6.30, '浙江省': 4.29, '河南省': 3.70,
+                '四川省': 3.01, '湖北省': 2.96, '河北省': 2.98, '湖南省': 2.90, '福建省': 2.59,
+                '上海市': 2.50, '北京市': 2.30, '安徽省': 2.20, '内蒙古自治区': 1.78, '陕西省': 1.82,
+                '广西壮族自治区': 1.67, '江西省': 1.67, '天津市': 1.65, '重庆市': 1.57, '辽宁省': 2.87,
+                '云南省': 1.36, '山西省': 1.28, '黑龙江省': 1.50, '吉林省': 1.40, '贵州省': 1.05,
+                '新疆维吾尔自治区': 0.93, '甘肃省': 0.68, '海南省': 0.37, '宁夏回族自治区': 0.29,
+                '青海省': 0.24, '西藏自治区': 0.10
+            },
+            2016: {
+                '广东省': 7.95, '江苏省': 7.61, '山东省': 6.70, '浙江省': 4.73, '河南省': 4.06,
+                '四川省': 3.27, '湖北省': 3.23, '河北省': 3.20, '湖南省': 3.12, '福建省': 2.85,
+                '上海市': 2.75, '北京市': 2.49, '安徽省': 2.41, '内蒙古自治区': 1.86, '陕西省': 1.93,
+                '广西壮族自治区': 1.83, '江西省': 1.84, '天津市': 1.79, '重庆市': 1.76, '辽宁省': 2.20,
+                '云南省': 1.48, '山西省': 1.30, '黑龙江省': 1.39, '吉林省': 1.48, '贵州省': 1.18,
+                '新疆维吾尔自治区': 0.96, '甘肃省': 0.72, '海南省': 0.41, '宁夏回族自治区': 0.31,
+                '青海省': 0.26, '西藏自治区': 0.12
+            },
+            2017: {
+                '广东省': 8.99, '江苏省': 8.59, '山东省': 7.27, '浙江省': 5.18, '河南省': 4.50,
+                '四川省': 3.70, '湖北省': 3.65, '河北省': 3.60, '湖南省': 3.46, '福建省': 3.23,
+                '上海市': 3.01, '北京市': 2.80, '安徽省': 2.75, '内蒙古自治区': 1.61, '陕西省': 2.18,
+                '广西壮族自治区': 2.03, '江西省': 2.09, '天津市': 1.86, '重庆市': 1.95, '辽宁省': 2.34,
+                '云南省': 1.68, '山西省': 1.50, '黑龙江省': 1.62, '吉林省': 1.53, '贵州省': 1.35,
+                '新疆维吾尔自治区': 1.09, '甘肃省': 0.77, '海南省': 0.45, '宁夏回族自治区': 0.34,
+                '青海省': 0.27, '西藏自治区': 0.14
+            },
+            2018: {
+                '广东省': 9.73, '江苏省': 9.26, '山东省': 7.65, '浙江省': 5.62, '河南省': 4.81,
+                '四川省': 4.07, '湖北省': 3.94, '河北省': 3.60, '湖南省': 3.64, '福建省': 3.58,
+                '上海市': 3.27, '北京市': 3.03, '安徽省': 3.00, '内蒙古自治区': 1.73, '陕西省': 2.44,
+                '广西壮族自治区': 2.04, '江西省': 2.20, '天津市': 1.88, '重庆市': 2.04, '辽宁省': 2.53,
+                '云南省': 1.79, '山西省': 1.68, '黑龙江省': 1.64, '吉林省': 1.51, '贵州省': 1.48,
+                '新疆维吾尔自治区': 1.22, '甘肃省': 0.82, '海南省': 0.48, '宁夏回族自治区': 0.37,
+                '青海省': 0.29, '西藏自治区': 0.15
+            },
+            2019: {
+                '广东省': 10.77, '江苏省': 9.96, '山东省': 7.11, '浙江省': 6.24, '河南省': 5.43,
+                '四川省': 4.66, '湖北省': 4.58, '河北省': 3.52, '湖南省': 3.98, '福建省': 4.24,
+                '上海市': 3.82, '北京市': 3.54, '安徽省': 3.71, '内蒙古自治区': 1.73, '陕西省': 2.58,
+                '广西壮族自治区': 2.12, '江西省': 2.48, '天津市': 1.41, '重庆市': 2.36, '辽宁省': 2.49,
+                '云南省': 2.32, '山西省': 1.70, '黑龙江省': 1.37, '吉林省': 1.18, '贵州省': 1.68,
+                '新疆维吾尔自治区': 1.36, '甘肃省': 0.87, '海南省': 0.53, '宁夏回族自治区': 0.39,
+                '青海省': 0.30, '西藏自治区': 0.17
+            },
+            2020: {
+                '广东省': 11.08, '江苏省': 10.27, '山东省': 7.31, '浙江省': 6.46, '河南省': 5.50,
+                '四川省': 4.86, '湖北省': 4.34, '河北省': 3.62, '湖南省': 4.18, '福建省': 4.39,
+                '上海市': 3.87, '北京市': 3.61, '安徽省': 3.87, '内蒙古自治区': 1.74, '陕西省': 2.62,
+                '广西壮族自治区': 2.22, '江西省': 2.60, '天津市': 1.40, '重庆市': 2.50, '辽宁省': 2.51,
+                '云南省': 2.45, '山西省': 1.78, '黑龙江省': 1.37, '吉林省': 1.21, '贵州省': 1.78,
+                '新疆维吾尔自治区': 1.38, '甘肃省': 0.90, '海南省': 0.55, '宁夏回族自治区': 0.39,
+                '青海省': 0.31, '西藏自治区': 0.19
+            },
+            2021: {
+                '广东省': 12.44, '江苏省': 11.64, '山东省': 8.31, '浙江省': 7.35, '河南省': 5.89,
+                '四川省': 5.39, '湖北省': 5.01, '河北省': 4.04, '湖南省': 4.60, '福建省': 4.88,
+                '上海市': 4.32, '北京市': 4.03, '安徽省': 4.30, '内蒙古自治区': 2.05, '陕西省': 2.98,
+                '广西壮族自治区': 2.47, '江西省': 2.96, '天津市': 1.57, '重庆市': 2.73, '辽宁省': 2.75,
+                '云南省': 2.69, '山西省': 2.26, '黑龙江省': 1.48, '吉林省': 1.32, '贵州省': 1.96,
+                '新疆维吾尔自治区': 1.60, '甘肃省': 1.02, '海南省': 0.64, '宁夏回族自治区': 0.46,
+                '青海省': 0.34, '西藏自治区': 0.21
+            },
+            2022: {
+                '广东省': 12.91, '江苏省': 12.29, '山东省': 8.74, '浙江省': 7.77, '河南省': 6.13,
+                '四川省': 5.67, '湖北省': 5.37, '河北省': 4.24, '湖南省': 4.87, '福建省': 5.31,
+                '上海市': 4.47, '北京市': 4.16, '安徽省': 4.50, '内蒙古自治区': 2.32, '陕西省': 3.28,
+                '广西壮族自治区': 2.63, '江西省': 3.21, '天津市': 1.63, '重庆市': 2.91, '辽宁省': 2.90,
+                '云南省': 2.90, '山西省': 2.56, '黑龙江省': 1.59, '吉林省': 1.31, '贵州省': 2.02,
+                '新疆维吾尔自治区': 1.77, '甘肃省': 1.12, '海南省': 0.68, '宁夏回族自治区': 0.51,
+                '青海省': 0.36, '西藏自治区': 0.21
+            },
+            2023: {
+                '广东省': 13.57, '江苏省': 12.82, '山东省': 9.20, '浙江省': 8.26, '河南省': 5.91,
+                '四川省': 6.00, '湖北省': 5.61, '河北省': 4.39, '湖南省': 4.94, '福建省': 5.41,
+                '上海市': 4.72, '北京市': 4.37, '安徽省': 4.71, '内蒙古自治区': 2.35, '陕西省': 3.33,
+                '广西壮族自治区': 2.63, '江西省': 3.22, '天津市': 1.68, '重庆市': 3.01, '辽宁省': 3.05,
+                '云南省': 2.95, '山西省': 2.57, '黑龙江省': 1.60, '吉林省': 1.32, '贵州省': 2.08,
+                '新疆维吾尔自治区': 1.91, '甘肃省': 1.17, '海南省': 0.73, '宁夏回族自治区': 0.52,
+                '青海省': 0.37, '西藏自治区': 0.24
+            }
+        };
+
+        // 更新统计数据的函数
+        function updateStats(year) {
+            const yearData = realGdpData[year];
+            let maxGDP = 0;
+            let minGDP = Infinity;
+            let maxProvince = '';
+            let minProvince = '';
+            let totalGDP = 0;
+            
+            for (const province in yearData) {
+                const value = yearData[province];
+                totalGDP += value;
+                if (value > maxGDP) {
+                    maxGDP = value;
+                    maxProvince = province;
+                }
+                if (value < minGDP) {
+                    minGDP = value;
+                    minProvince = province;
+                }
+            }
+            
+            // 更新DOM
+            document.getElementById('maxProvince').textContent = maxProvince;
+            document.getElementById('maxGDP').textContent = maxGDP.toFixed(2);
+            document.getElementById('minProvince').textContent = minProvince;
+            document.getElementById('totalGDP').textContent = totalGDP.toFixed(2);
+        }
+
+        // 初始化图表
+        function initChart() {
+            const chartDom = document.getElementById('map');
+            const myChart = echarts.init(chartDom);
+
+            // 构建timeline数据
+            const years = Object.keys(realGdpData).map(year => parseInt(year)).sort((a, b) => a - b);
+            const timelineData = years.map(year => ({
+                title: {
+                    text: `${year}年中国各省GDP分布`,
+                    left: 'center',
+                    textStyle: {
+                        color: '#fff'
+                    }
+                },
+                series: [{
+                    name: 'GDP',
+                    type: 'map',
+                    map: 'china',
+                    roam: true,
+                    data: Object.entries(realGdpData[year]).map(([name, value]) => ({
+                        name,
+                        value
+                    })),
+                    label: {
+                        show: true,
+                        formatter: function(params) {
+                            const shortNames = {
+                                '广东省': '粤', '江苏省': '苏', '山东省': '鲁', '浙江省': '浙',
+                                '河南省': '豫', '四川省': '川', '湖北省': '鄂', '河北省': '冀',
+                                '湖南省': '湘', '福建省': '闽', '上海市': '沪', '北京市': '京',
+                                '安徽省': '皖', '辽宁省': '辽', '江西省': '赣', '陕西省': '陕',
+                                '重庆市': '渝', '云南省': '滇', '内蒙古自治区': '蒙', '广西壮族自治区': '桂',
+                                '山西省': '晋', '贵州省': '黔', '新疆维吾尔自治区': '新', '天津市': '津',
+                                '黑龙江省': '黑', '吉林省': '吉', '甘肃省': '甘', '海南省': '琼',
+                                '宁夏回族自治区': '宁', '青海省': '青', '西藏自治区': '藏'
+                            };
+                            return shortNames[params.name] || params.name;
+                        },
+                        textStyle: {
+                            color: '#fff',
+                            fontSize: 10
+                        }
+                    },
+                    itemStyle: {
+                        borderColor: '#fff',
+                        borderWidth: 1
+                    },
+                    emphasis: {
+                        itemStyle: {
+                            areaColor: '#ffd700'
+                        },
+                        label: {
+                            show: true,
+                            textStyle: {
+                                color: '#000'
+                            }
+                        }
+                    }
+                }]
+            }));
+
+            // 配置选项
+            const option = {
+                timeline: {
+                    axisType: 'category',
+                    data: years.map(year => `${year}年`),
+                    autoPlay: false,
+                    playInterval: 1500,
+                    left: 'center',
+                    bottom: '10%',
+                    width: '80%',
+                    label: {
+                        color: '#fff'
+                    },
+                    itemStyle: {
+                        color: '#3949ab'
+                    },
+                    emphasis: {
+                        itemStyle: {
+                            color: '#1a237e'
+                        }
+                    },
+                    currentIndex: years.length - 1 // 默认显示最新年份
+                },
+                baseOption: {
+                    title: {
+                        text: `${years[years.length - 1]}年中国各省GDP分布`,
+                        left: 'center',
+                        textStyle: {
+                            color: '#fff'
+                        }
+                    },
+                    tooltip: {
+                        trigger: 'item',
+                        formatter: function(params) {
+                            if (params.data && params.data.value !== undefined) {
+                                return `${params.name}<br/>GDP: ${params.data.value}万亿元`;
+                            }
+                            return '';
+                        }
+                    },
+                    visualMap: {
+                        type: 'piecewise',
+                        pieces: [
+                            {min: 10, color: '#1a237e'},
+                            {min: 5, max: 10, color: '#3949ab'},
+                            {min: 2, max: 5, color: '#5c6bc0'},
+                            {min: 1, max: 2, color: '#9fa8da'},
+                            {max: 1, color: '#c5cae9'}
+                        ],
+                        text: ['高', '低'],
+                        realtime: false,
+                        calculable: true,
+                        inRange: {
+                            color: ['#c5cae9', '#9fa8da', '#5c6bc0', '#3949ab', '#1a237e']
+                        },
+                        textStyle: {
+                            color: '#fff'
+                        }
+                    },
+                    series: [{
+                        name: 'GDP',
+                        type: 'map',
+                        map: 'china',
+                        roam: true,
+                        data: Object.entries(realGdpData[years[years.length - 1]]).map(([name, value]) => ({
+                            name,
+                            value
+                        })),
+                        label: {
+                            show: true,
+                            formatter: function(params) {
+                                const shortNames = {
+                                    '广东省': '粤', '江苏省': '苏', '山东省': '鲁', '浙江省': '浙',
+                                    '河南省': '豫', '四川省': '川', '湖北省': '鄂', '河北省': '冀',
+                                    '湖南省': '湘', '福建省': '闽', '上海市': '沪', '北京市': '京',
+                                    '安徽省': '皖', '辽宁省': '辽', '江西省': '赣', '陕西省': '陕',
+                                    '重庆市': '渝', '云南省': '滇', '内蒙古自治区': '蒙', '广西壮族自治区': '桂',
+                                    '山西省': '晋', '贵州省': '黔', '新疆维吾尔自治区': '新', '天津市': '津',
+                                    '黑龙江省': '黑', '吉林省': '吉', '甘肃省': '甘', '海南省': '琼',
+                                    '宁夏回族自治区': '宁', '青海省': '青', '西藏自治区': '藏'
+                                };
+                                return shortNames[params.name] || params.name;
+                            },
+                            textStyle: {
+                                color: '#fff',
+                                fontSize: 10
+                            }
+                        },
+                        itemStyle: {
+                            borderColor: '#fff',
+                            borderWidth: 1
+                        },
+                        emphasis: {
+                            itemStyle: {
+                                areaColor: '#ffd700'
+                            }
+                        }
+                    }]
+                },
+                options: timelineData
+            };
+
+            // 设置配置项并渲染图表
+            myChart.setOption(option);
+
+            // 监听timeline变化事件
+            myChart.on('timelinechanged', function(params) {
+                const currentYear = years[params.currentIndex];
+                document.getElementById('yearDisplay').textContent = `${currentYear}年`;
+                updateStats(currentYear);
+            });
+
+            // 初始化统计数据
+            updateStats(years[years.length - 1]);
+
+            return myChart;
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            fetch('https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json')
+                .then(response => response.json())
+                .then(chinaJson => {
+                    echarts.registerMap('china', chinaJson);
+                    
+                    const myChart = initChart();
+                    
+                    // 播放按钮功能
+                    let isPlaying = false;
+                    
+                    document.getElementById('playBtn').addEventListener('click', function() {
+                        if (isPlaying) {
+                            isPlaying = false;
+                            this.innerHTML = '<span>播放动画</span>';
+                            // 停止timeline播放
+                            myChart.dispatchAction({
+                                type: 'timelinePlayChange',
+                                playState: false
+                            });
+                        } else {
+                            isPlaying = true;
+                            this.innerHTML = '<span>停止播放</span>';
+                            // 开始timeline播放
+                            myChart.dispatchAction({
+                                type: 'timelinePlayChange',
+                                playState: true
+                            });
+                        }
+                    });
+                    
+                    // 监听timeline播放状态变化
+                    myChart.on('timelineplaychanged', function(params) {
+                        isPlaying = params.playState;
+                        if (isPlaying) {
+                            document.getElementById('playBtn').innerHTML = '<span>停止播放</span>';
+                        } else {
+                            document.getElementById('playBtn').innerHTML = '<span>播放动画</span>';
+                        }
+                    });
+                    
+                    // 隐藏加载提示
+                    document.getElementById('loading').style.display = 'none';
+                })
+                .catch(error => {
+                    console.error('地图加载失败:', error);
+                    document.getElementById('loading').textContent = '地图加载失败，请刷新重试';
+                });
+        });
+    </script>
+</body>
+</html>
